@@ -1,0 +1,17 @@
+name: CAPE-Policy Regression
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: pip install kubernetes networkx pyyaml
+      - name: Run detector regression checks
+        working-directory: backend
+        run: python src/testgen/ci_check.py
