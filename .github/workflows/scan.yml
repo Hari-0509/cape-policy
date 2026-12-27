@@ -37,8 +37,16 @@ jobs:
 
       - name: Install OPA Gatekeeper
         run: |
-          kubectl apply -f https://raw.githubusercontent.com/open-policy-agent/gatekeeper/master/deploy/gatekeeper.yaml
-          kubectl wait --for=condition=Ready pods --all -n gatekeeper-system --timeout=180s
+          for i in 1 2 3; do
+            kubectl apply -f https://raw.githubusercontent.com/open-policy-agent/gatekeeper/master/deploy/gatekeeper.yaml && break
+            echo "apply failed, retry $i"; sleep 15
+          done
+          kubectl -n gatekeeper-system rollout status deployment/gatekeeper-controller-manager --timeout=240s || {
+            echo "controller-manager not ready"; kubectl -n gatekeeper-system get pods
+            kubectl -n gatekeeper-system describe pods | tail -60
+            kubectl -n gatekeeper-system get events --sort-by=.lastTimestamp | tail -30
+            exit 1; }
+          kubectl -n gatekeeper-system rollout status deployment/gatekeeper-audit --timeout=240s
 
       - name: Install Kyverno
         run: |
